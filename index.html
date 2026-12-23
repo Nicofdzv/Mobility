@@ -1,0 +1,21 @@
+Actúa como un desarrollador frontend senior y analista de la industria automotriz.
+
+Crea un archivo HTML único (con CSS y JavaScript integrados) que funcione como mi dashboard personal de noticias, con diseño moderno, limpio, responsivo y modo claro/oscuro.
+
+El dashboard debe organizar las noticias en 4 temáticas:
+1. Electromovilidad (transición energética, foco global y LATAM, infraestructura, carga, TCO, market share, alianzas).
+2. Autos Autónomos (Waymo, Tesla Cybercab, Cruise, etc., e impacto en apps como Uber/Cabify/DiDi).
+3. Sustentabilidad (regulaciones globales, regionales y Chile, economía circular, avances tecnológicos verdes).
+4. Emprendimiento (startups, inversión y nuevos modelos de negocio en estos 3 sectores).
+
+Funcionalidad del botón "Actualizar noticias de hoy" (MUY IMPORTANTE):
+- Incluye en el encabezado un botón destacado llamado "Actualizar a hoy" junto con la fecha actual y la hora de la última carga.
+- Al hacer clic en ese botón, el JavaScript debe consultar en vivo fuentes RSS públicas (usando una API gratuita como `https://api.rss2json.com/v1/api.json?rss_url=...`) filtrando por palabras clave para cada una de las 4 temáticas (por ejemplo, usando Google News RSS en español e inglés con queries específicas como "electromovilidad LATAM", "Waymo OR Cybercab OR Uber autonomous", "regulacion automotriz sustentabilidad Chile", "startup electromovilidad OR movilidad sustentable").
+- Además, haz que el dashboard se actualice automáticamente si detecta que la fecha guardada en `localStorage` es distinta a la fecha de hoy.
+- Incluye un indicador de carga (spinner) mientras trae los datos, y guarda los resultados en `localStorage` para que la página abra rápido.
+- Si alguna petición RSS falla por CORS o límite de la API gratuita, muestra un mensaje amigable y mantén visibles los últimos datos guardados (o un set de noticias de respaldo).
+
+Diseño y UX:
+- Pestañas filtrables: "Todo", "Electromovilidad", "Autos Autónomos", "Sustentabilidad", "Emprendimiento".
+- Buscador rápido por palabra clave dentro de las tarjetas cargadas.
+- Cada tarjeta debe mostrar: etiqueta de categoría, titular, fecha de publicación, breve extracto (limpiando el HTML del RSS) y botón para leer la nota original en una nueva pestaña.

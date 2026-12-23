@@ -1,21 +1,718 @@
-Actúa como un desarrollador frontend senior y analista de la industria automotriz.
+<!DOCTYPE html>
+<html lang="es" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Briefing de Movilidad & Futuro — Dashboard Diario</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
 
-Crea un archivo HTML único (con CSS y JavaScript integrados) que funcione como mi dashboard personal de noticias, con diseño moderno, limpio, responsivo y modo claro/oscuro.
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        /* Animación suave para el spinner */
+        @keyframes spin-slow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .animate-spin-fast {
+            animation: spin-slow 0.8s linear infinite;
+        }
+        /* Ocultar scrollbar en pestañas móviles manteniendo scroll */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Limitar líneas de extracto */
+        .line-clamp-3 {
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300 min-h-screen flex flex-col">
 
-El dashboard debe organizar las noticias en 4 temáticas:
-1. Electromovilidad (transición energética, foco global y LATAM, infraestructura, carga, TCO, market share, alianzas).
-2. Autos Autónomos (Waymo, Tesla Cybercab, Cruise, etc., e impacto en apps como Uber/Cabify/DiDi).
-3. Sustentabilidad (regulaciones globales, regionales y Chile, economía circular, avances tecnológicos verdes).
-4. Emprendimiento (startups, inversión y nuevos modelos de negocio en estos 3 sectores).
+    <!-- Contenedor de notificaciones toast (reemplaza alert()) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-Funcionalidad del botón "Actualizar noticias de hoy" (MUY IMPORTANTE):
-- Incluye en el encabezado un botón destacado llamado "Actualizar a hoy" junto con la fecha actual y la hora de la última carga.
-- Al hacer clic en ese botón, el JavaScript debe consultar en vivo fuentes RSS públicas (usando una API gratuita como `https://api.rss2json.com/v1/api.json?rss_url=...`) filtrando por palabras clave para cada una de las 4 temáticas (por ejemplo, usando Google News RSS en español e inglés con queries específicas como "electromovilidad LATAM", "Waymo OR Cybercab OR Uber autonomous", "regulacion automotriz sustentabilidad Chile", "startup electromovilidad OR movilidad sustentable").
-- Además, haz que el dashboard se actualice automáticamente si detecta que la fecha guardada en `localStorage` es distinta a la fecha de hoy.
-- Incluye un indicador de carga (spinner) mientras trae los datos, y guarda los resultados en `localStorage` para que la página abra rápido.
-- Si alguna petición RSS falla por CORS o límite de la API gratuita, muestra un mensaje amigable y mantén visibles los últimos datos guardados (o un set de noticias de respaldo).
+    <!-- Header Principal -->
+    <header class="sticky top-0 z-40 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 transition-colors">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                
+                <!-- Logo y Título -->
+                <div class="flex items-start sm:items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-emerald-500 flex items-center justify-center text-white shadow-md shrink-0">
+                        <i data-lucide="zap" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
+                            Briefing de Movilidad &amp; Futuro
+                        </h1>
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                            <span id="current-date" class="capitalize font-medium text-slate-700 dark:text-slate-300">Cargando fecha...</span>
+                            <span class="hidden sm:inline">•</span>
+                            <span id="last-updated" class="flex items-center gap-1">
+                                <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                                <span>Sin actualizar</span>
+                            </span>
+                        </div>
+                    </div>
+                </div>
 
-Diseño y UX:
-- Pestañas filtrables: "Todo", "Electromovilidad", "Autos Autónomos", "Sustentabilidad", "Emprendimiento".
-- Buscador rápido por palabra clave dentro de las tarjetas cargadas.
-- Cada tarjeta debe mostrar: etiqueta de categoría, titular, fecha de publicación, breve extracto (limpiando el HTML del RSS) y botón para leer la nota original en una nueva pestaña.
+                <!-- Acciones: Botón Actualizar a hoy + Modo Oscuro -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <button id="refresh-btn" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-semibold text-sm shadow-sm hover:shadow transition-all disabled:opacity-70 disabled:cursor-not-allowed">
+                        <i id="refresh-icon" data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        <span id="refresh-text">Actualizar a hoy</span>
+                    </button>
+
+                    <button id="theme-toggle" title="Cambiar modo claro/oscuro" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">
+                        <i id="theme-icon-sun" data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+                        <i id="theme-icon-moon" data-lucide="moon" class="w-5 h-5 block dark:hidden"></i>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+        <!-- Banner de Resumen Rápido / Métricas del Día -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Briefing</p>
+                    <p id="stat-total" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">0</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300">
+                    <i data-lucide="newspaper" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">Electromovilidad</p>
+                    <p id="stat-ev" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">0</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 flex items-center justify-center text-blue-600 dark:text-blue-400">
+                    <i data-lucide="battery-charging" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-400">Autos Autónomos</p>
+                    <p id="stat-av" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">0</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-violet-50 dark:bg-violet-950/60 flex items-center justify-center text-violet-600 dark:text-violet-400">
+                    <i data-lucide="cpu" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Sustentabilidad / Startups</p>
+                    <p id="stat-sus-start" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">0</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+                    <i data-lucide="leaf" class="w-5 h-5"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- Barra de Controles: Pestañas + Buscador -->
+        <section class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            
+            <!-- Pestañas filtrables -->
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 lg:pb-0" id="tabs-container">
+                <!-- Generadas dinámicamente por JS -->
+            </div>
+
+            <!-- Buscador rápido -->
+            <div class="relative w-full lg:w-72 shrink-0">
+                <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                <input 
+                    type="text" 
+                    id="search-input" 
+                    placeholder="Buscar por tema, marca o país..." 
+                    class="w-full pl-9 pr-8 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+                >
+                <button id="clear-search" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+        </section>
+
+        <!-- Aviso de estado (si se muestran datos de respaldo) -->
+        <div id="fallback-banner" class="hidden bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-200 rounded-xl px-4 py-3 text-sm flex items-center gap-2">
+            <i data-lucide="info" class="w-4 h-4 shrink-0"></i>
+            <span>Mostrando noticias de respaldo mientras se obtiene una conexión estable con los feeds RSS en vivo.</span>
+        </div>
+
+        <!-- Grid de Tarjetas de Noticias -->
+        <section id="news-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <!-- Tarjetas renderizadas por JavaScript -->
+        </section>
+
+        <!-- Estado vacío cuando la búsqueda no arroja resultados -->
+        <div id="empty-state" class="hidden flex-col items-center justify-center py-16 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
+            <div class="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 mb-3">
+                <i data-lucide="search-x" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-base font-semibold text-slate-900 dark:text-white">No se encontraron noticias</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-md">Prueba cambiando los términos de búsqueda o seleccionando la pestaña "Todo".</p>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 dark:border-slate-800 py-6 mt-8 bg-white/50 dark:bg-slate-900/50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <p>Briefing personal de Movilidad, Autonomía, Sustentabilidad y Emprendimiento.</p>
+            <p>Fuentes agregadas en tiempo real vía Google News RSS &amp; rss2json.</p>
+        </div>
+    </footer>
+
+    <script>
+        /**
+         * CONFIGURACIÓN DE CATEGORÍAS Y QUERIES DE GOOGLE NEWS RSS
+         */
+        const CATEGORIES = [
+            {
+                id: 'electromovilidad',
+                name: 'Electromovilidad',
+                badgeClass: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800',
+                dotClass: 'bg-blue-500',
+                query: 'electromovilidad OR "autos electricos" OR "infraestructura de carga" LATAM OR Chile',
+                lang: 'es-419',
+                gl: 'CL'
+            },
+            {
+                id: 'autonomos',
+                name: 'Autos Autónomos',
+                badgeClass: 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/60 dark:text-violet-300 dark:border-violet-800',
+                dotClass: 'bg-violet-500',
+                query: 'Waymo OR "Tesla Cybercab" OR "autos autonomos" OR "robotaxi" Uber',
+                lang: 'es-419',
+                gl: 'CL'
+            },
+            {
+                id: 'sustentabilidad',
+                name: 'Sustentabilidad',
+                badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
+                dotClass: 'bg-emerald-500',
+                query: 'sustentabilidad automotriz OR "regulacion emisiones" OR "reciclaje baterias" Chile OR global',
+                lang: 'es-419',
+                gl: 'CL'
+            },
+            {
+                id: 'emprendimiento',
+                name: 'Emprendimiento',
+                badgeClass: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
+                dotClass: 'bg-amber-500',
+                query: 'startup electromovilidad OR "movilidad sustentable" OR "robotaxi" inversion',
+                lang: 'es-419',
+                gl: 'CL'
+            }
+        ];
+
+        const STORAGE_KEY = 'briefing_movilidad_cache_v1';
+        const THEME_KEY = 'briefing_movilidad_theme';
+
+        /**
+         * DATOS DE RESPALDO (Fallback)
+         * Se muestran si la API de rss2json falla por CORS, límite o sin conexión.
+         */
+        const FALLBACK_NEWS = [
+            {
+                id: 'fb-1',
+                category: 'electromovilidad',
+                title: 'Expansión de red de carga rápida impulsa adopción de flotas eléctricas en Chile y LATAM',
+                description: 'Nuevos corredores eléctricos interurbanos y acuerdos entre distribuidoras energéticas buscan reducir la ansiedad de autonomía y optimizar el TCO en transporte comercial.',
+                pubDate: new Date().toISOString(),
+                source: 'Portal Movilidad',
+                link: 'https://news.google.com/search?q=electromovilidad+Chile+LATAM'
+            },
+            {
+                id: 'fb-2',
+                category: 'electromovilidad',
+                title: 'El market share de vehículos eléctricos e híbridos enchufables marca récord en la región',
+                description: 'La llegada de modelos más asequibles y la caída en el costo de baterías LFP aceleran la competitividad frente a motores de combustión interna.',
+                pubDate: new Date(Date.now() - 3600000 * 5).toISOString(),
+                source: 'Análisis Automotriz',
+                link: 'https://news.google.com/search?q=autos+electricos+market+share+LATAM'
+            },
+            {
+                id: 'fb-3',
+                category: 'autonomos',
+                title: 'Waymo y Uber amplían alianzas para integrar robotaxis en aplicaciones de movilidad',
+                description: 'El despliegue comercial de vehículos autónomos en nuevas ciudades redefine la economía unitaria del ride-hailing y el rol de las plataformas intermediarias.',
+                pubDate: new Date(Date.now() - 3600000 * 2).toISOString(),
+                source: 'Tech Mobility',
+                link: 'https://news.google.com/search?q=Waymo+Uber+robotaxi'
+            },
+            {
+                id: 'fb-4',
+                category: 'autonomos',
+                title: 'Avances en regulación para pruebas de conducción autónoma y flotas tipo Cybercab',
+                description: 'Autoridades evalúan marcos normativos de seguridad vial, seguros y responsabilidad civil ante la creciente madurez del software de conducción autónoma.',
+                pubDate: new Date(Date.now() - 3600000 * 8).toISOString(),
+                source: 'Global Auto News',
+                link: 'https://news.google.com/search?q=Tesla+Cybercab+regulacion'
+            },
+            {
+                id: 'fb-5',
+                category: 'sustentabilidad',
+                title: 'Economía circular de baterías: nuevos proyectos de segunda vida y reciclaje en Sudamérica',
+                description: 'La recuperación de litio, níquel y cobalto junto con sistemas de almacenamiento estacionario cobran protagonismo bajo nuevas exigencias ambientales.',
+                pubDate: new Date(Date.now() - 3600000 * 4).toISOString(),
+                source: 'Sustentabilidad Hoy',
+                link: 'https://news.google.com/search?q=reciclaje+baterias+litio+Chile'
+            },
+            {
+                id: 'fb-6',
+                category: 'emprendimiento',
+                title: 'Startups de software de gestión de carga y flotas eléctricas levantan nuevas rondas semilla',
+                description: 'Fondos de venture capital enfocan sus inversiones en soluciones B2B que reducen costos energéticos y automatizan el mantenimiento predictivo.',
+                pubDate: new Date(Date.now() - 3600000 * 6).toISOString(),
+                source: 'Latam Startups',
+                link: 'https://news.google.com/search?q=startup+electromovilidad+inversion'
+            }
+        ];
+
+        // Estado de la aplicación
+        let allNews = [];
+        let activeTab = 'all';
+        let searchQuery = '';
+        let isUsingFallback = false;
+
+        /**
+         * UTILIDADES
+         */
+        function getTodayKey() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function formatHeaderDate() {
+            return new Intl.DateTimeFormat('es-CL', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            }).format(new Date());
+        }
+
+        function formatRelativeTime(dateStr) {
+            const date = new Date(dateStr);
+            if (isNaN(date.getTime())) return 'Reciente';
+
+            const diffMs = Date.now() - date.getTime();
+            const diffMins = Math.floor(diffMs / 60000);
+            const diffHours = Math.floor(diffMins / 60);
+            const diffDays = Math.floor(diffHours / 24);
+
+            if (diffMins < 5) return 'Hace un momento';
+            if (diffMins < 60) return `Hace ${diffMins} min`;
+            if (diffHours < 24) return `Hace ${diffHours} h`;
+            if (diffDays === 1) return 'Ayer';
+            if (diffDays < 7) return `Hace ${diffDays} días`;
+
+            return new Intl.DateTimeFormat('es-CL', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric'
+            }).format(date);
+        }
+
+        function stripHtml(html) {
+            if (!html) return '';
+            const temp = document.createElement('div');
+            temp.innerHTML = html;
+            return (temp.textContent || temp.innerText || '').replace(/\s+/g, ' ').trim();
+        }
+
+        function extractSourceFromTitle(title, fallbackAuthor) {
+            if (title && title.includes(' - ')) {
+                const parts = title.split(' - ');
+                return parts[parts.length - 1].trim();
+            }
+            return fallbackAuthor || 'Google News';
+        }
+
+        function cleanTitle(title) {
+            if (!title) return 'Sin titular';
+            const idx = title.lastIndexOf(' - ');
+            return idx > 20 ? title.substring(0, idx).trim() : title.trim();
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                warning: 'bg-amber-600 text-white',
+                info: 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900'
+            };
+
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        /**
+         * MODO CLARO / OSCURO
+         */
+        function initTheme() {
+            const saved = localStorage.getItem(THEME_KEY);
+            const html = document.documentElement;
+            if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                html.classList.add('dark');
+                html.classList.remove('light');
+            } else {
+                html.classList.remove('dark');
+                html.classList.add('light');
+            }
+        }
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const isDark = html.classList.toggle('dark');
+            html.classList.toggle('light', !isDark);
+            localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+        }
+
+        /**
+         * FETCH DE FEEDS RSS VÍA RSS2JSON
+         */
+        async function fetchCategoryFeed(cat) {
+            const googleRssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(cat.query)}&hl=${cat.lang}&gl=${cat.gl}&ceid=${cat.gl}:es-419`;
+            const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(googleRssUrl)}`;
+
+            const response = await fetch(apiUrl);
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status} en ${cat.name}`);
+            }
+
+            const data = await response.json();
+            if (data.status !== 'ok' || !Array.isArray(data.items)) {
+                throw new Error(`Respuesta inválida para ${cat.name}`);
+            }
+
+            return data.items.slice(0, 8).map((item, idx) => {
+                const rawDesc = stripHtml(item.description || item.content || '');
+                const cleanedTitle = cleanTitle(item.title);
+                // Evitar descripciones que solo repiten el título
+                const finalDesc = rawDesc.length > 20 && rawDesc.toLowerCase() !== cleanedTitle.toLowerCase()
+                    ? rawDesc
+                    : `Cobertura reciente sobre ${cat.name.toLowerCase()} destacada en el briefing del día.`;
+
+                return {
+                    id: `${cat.id}-${idx}-${Date.now()}`,
+                    category: cat.id,
+                    title: cleanedTitle,
+                    description: finalDesc,
+                    pubDate: item.pubDate || new Date().toISOString(),
+                    source: extractSourceFromTitle(item.title, item.author),
+                    link: item.link || '#'
+                };
+            });
+        }
+
+        async function refreshNews(isAuto = false) {
+            const btn = document.getElementById('refresh-btn');
+            const icon = document.getElementById('refresh-icon');
+            const text = document.getElementById('refresh-text');
+
+            btn.disabled = true;
+            icon.classList.add('animate-spin-fast');
+            text.textContent = 'Actualizando...';
+
+            try {
+                const results = await Promise.allSettled(
+                    CATEGORIES.map(cat => fetchCategoryFeed(cat))
+                );
+
+                let fetchedArticles = [];
+                let successCount = 0;
+
+                results.forEach(res => {
+                    if (res.status === 'fulfilled' && res.value.length > 0) {
+                        fetchedArticles = fetchedArticles.concat(res.value);
+                        successCount++;
+                    }
+                });
+
+                if (fetchedArticles.length > 0) {
+                    // Ordenar por fecha más reciente
+                    fetchedArticles.sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
+                    allNews = fetchedArticles;
+                    isUsingFallback = false;
+
+                    const nowTime = new Intl.DateTimeFormat('es-CL', {
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    }).format(new Date());
+
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                        date: getTodayKey(),
+                        updatedAt: nowTime,
+                        articles: allNews
+                    }));
+
+                    updateLastUpdatedLabel(nowTime);
+                    if (!isAuto) {
+                        showToast(`Briefing actualizado (${successCount}/4 fuentes en vivo).`, 'success');
+                    }
+                } else {
+                    throw new Error('No se obtuvieron artículos desde las fuentes RSS.');
+                }
+            } catch (error) {
+                console.warn('Fallo al actualizar feeds RSS:', error);
+                if (allNews.length === 0) {
+                    allNews = [...FALLBACK_NEWS];
+                }
+                isUsingFallback = true;
+                showToast('Usando datos de respaldo (límite o fallo en la API RSS).', 'warning');
+            } finally {
+                btn.disabled = false;
+                icon.classList.remove('animate-spin-fast');
+                text.textContent = 'Actualizar a hoy';
+                renderDashboard();
+            }
+        }
+
+        /**
+         * RENDERIZADO DE UI
+         */
+        function updateLastUpdatedLabel(timeStr) {
+            const el = document.getElementById('last-updated');
+            el.innerHTML = `<i data-lucide="clock" class="w-3.5 h-3.5"></i><span>Actualizado ${timeStr ? 'a las ' + timeStr : 'hoy'}</span>`;
+            lucide.createIcons();
+        }
+
+        function updateStats() {
+            const countByCat = (id) => allNews.filter(n => n.category === id).length;
+            document.getElementById('stat-total').textContent = allNews.length;
+            document.getElementById('stat-ev').textContent = countByCat('electromovilidad');
+            document.getElementById('stat-av').textContent = countByCat('autonomos');
+            document.getElementById('stat-sus-start').textContent = countByCat('sustentabilidad') + countByCat('emprendimiento');
+        }
+
+        function renderTabs() {
+            const container = document.getElementById('tabs-container');
+            const tabs = [
+                { id: 'all', name: 'Todo', count: allNews.length },
+                ...CATEGORIES.map(c => ({
+                    id: c.id,
+                    name: c.name,
+                    count: allNews.filter(n => n.category === c.id).length
+                }))
+            ];
+
+            container.innerHTML = tabs.map(tab => {
+                const isActive = activeTab === tab.id;
+                const activeClasses = 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm';
+                const inactiveClasses = 'bg-transparent text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800';
+
+                return `
+                    <button 
+                        onclick="selectTab('${tab.id}')" 
+                        class="shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${isActive ? activeClasses : inactiveClasses}"
+                    >
+                        <span>${tab.name}</span>
+                        <span class="px-1.5 py-0.5 text-[11px] rounded-full ${isActive ? 'bg-white/20 dark:bg-slate-900/15' : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'}">
+                            ${tab.count}
+                        </span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderNews() {
+            const grid = document.getElementById('news-grid');
+            const emptyState = document.getElementById('empty-state');
+            const fallbackBanner = document.getElementById('fallback-banner');
+
+            fallbackBanner.classList.toggle('hidden', !isUsingFallback);
+
+            const q = searchQuery.toLowerCase().trim();
+            const filtered = allNews.filter(item => {
+                const matchTab = activeTab === 'all' || item.category === activeTab;
+                const matchQuery = !q ||
+                    item.title.toLowerCase().includes(q) ||
+                    item.description.toLowerCase().includes(q) ||
+                    item.source.toLowerCase().includes(q);
+                return matchTab && matchQuery;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                emptyState.classList.add('flex');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            emptyState.classList.remove('flex');
+
+            grid.innerHTML = filtered.map(item => {
+                const cat = CATEGORIES.find(c => c.id === item.category) || CATEGORIES[0];
+                return `
+                    <article class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700 transition-all flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${cat.badgeClass}">
+                                    <span class="w-1.5 h-1.5 rounded-full ${cat.dotClass}"></span>
+                                    ${cat.name}
+                                </span>
+                                <span class="text-xs text-slate-400 dark:text-slate-500 font-medium whitespace-nowrap">
+                                    ${formatRelativeTime(item.pubDate)}
+                                </span>
+                            </div>
+
+                            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors mb-2">
+                                <a href="${item.link}" target="_blank" rel="noopener noreferrer">
+                                    ${item.title}
+                                </a>
+                            </h2>
+
+                            <p class="text-sm text-slate-600 dark:text-slate-400 line-clamp-3 leading-relaxed">
+                                ${item.description}
+                            </p>
+                        </div>
+
+                        <div class="flex items-center justify-between gap-3 pt-4 mt-4 border-t border-slate-100 dark:border-slate-800/80">
+                            <span class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
+                                ${item.source}
+                            </span>
+                            <a href="${item.link}" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors">
+                                <span>Leer nota original</span>
+                                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                            </a>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function renderDashboard() {
+            updateStats();
+            renderTabs();
+            renderNews();
+        }
+
+        function selectTab(tabId) {
+            activeTab = tabId;
+            renderTabs();
+            renderNews();
+        }
+
+        /**
+         * INICIALIZACIÓN
+         */
+        function initApp() {
+            initTheme();
+            document.getElementById('current-date').textContent = formatHeaderDate();
+
+            // Eventos
+            document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
+            document.getElementById('refresh-btn').addEventListener('click', () => refreshNews(false));
+
+            const searchInput = document.getElementById('search-input');
+            const clearBtn = document.getElementById('clear-search');
+
+            searchInput.addEventListener('input', (e) => {
+                searchQuery = e.target.value;
+                clearBtn.classList.toggle('hidden', !searchQuery);
+                renderNews();
+            });
+
+            clearBtn.addEventListener('click', () => {
+                searchQuery = '';
+                searchInput.value = '';
+                clearBtn.classList.add('hidden');
+                renderNews();
+            });
+
+            // Revisar caché en localStorage
+            const cachedRaw = localStorage.getItem(STORAGE_KEY);
+            const today = getTodayKey();
+
+            if (cachedRaw) {
+                try {
+                    const cached = JSON.parse(cachedRaw);
+                    if (cached.date === today && Array.isArray(cached.articles) && cached.articles.length > 0) {
+                        allNews = cached.articles;
+                        isUsingFallback = false;
+                        updateLastUpdatedLabel(cached.updatedAt || 'hoy');
+                        renderDashboard();
+                        return;
+                    }
+                } catch (e) {
+                    console.warn('Error leyendo caché local:', e);
+                }
+            }
+
+            // Si no hay datos de hoy, mostrar fallback temporal mientras carga RSS en vivo
+            allNews = [...FALLBACK_NEWS];
+            isUsingFallback = true;
+            renderDashboard();
+            refreshNews(true);
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
